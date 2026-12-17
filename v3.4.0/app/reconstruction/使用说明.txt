@@ -1,0 +1,16 @@
+重建代码 | SV020
+解压后在 pipeline_laser.py 所在目录打开 Windows PowerShell。推荐 Python 3.12。
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+将标定端导出的 params.json 放在本目录。无需标定脚本或 NPZ。不要替换为其他设备的参数。
+创建 scan 目录，仅放本次物体扫描图。相机、转轴和激光器的相对位置、分辨率及焦距须与标定保持一致。
+照片按文件名字典序读取，如 scan_000.jpg、scan_010.jpg … scan_350.jpg。
+在本目录创建 angles_scan.json，内容为逐帧实际角度的 JSON 数字数组，单位为度，方向与转轴标定一致。
+若恰为 0° 到 350° 每 10° 一张，可复制 angles_scan.example.json 并改名。不要直接拿转轴标定的角度代替本次扫描记录。
+
+.\.venv\Scripts\python.exe pipeline_laser.py params.json scan out/model.ply --angles angles_scan.json
+
+如旧版 params.json 的 angles_deg 已正确记录本次扫描角度，可省略 --angles angles_scan.json。
+输出为毫米制彩色点云，可用 CloudCompare 打开。若出现双层轮廓，先检查文件顺序、转动方向和转轴标定。若点云缺失，检查曝光、方差掩膜及光平面参数。
+模块分工：dataio 读写及坐标变换，extract_laser 提取条纹，geometry 与 triangulate 求交，fuse 融合和滤波，pipeline_laser 串联主流程。

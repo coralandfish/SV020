@@ -1,0 +1,19 @@
+标定代码 | SV020
+解压后在 calibrate.py 所在目录打开 Windows PowerShell。推荐 Python 3.12。
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+在当前目录新建 data，按以下相对路径放置 JPG 或 PNG，保持相机、激光器和转台基座固定，使用同一分辨率、焦距和曝光。
+data/camera       大棋盘 10×7 内角点，多姿态 15～20 张
+data/laser_on     小棋盘 4×6 内角点，开激光，多距离和倾角 5～8 张，条纹穿过棋盘
+data/axis         同一小棋盘偏心固定，沿同一方向从 0° 至 350° 每 10° 拍摄，共 36 张，axis_000.jpg … axis_350.jpg
+data/angles_axis.json   按文件名字典序写实际转台标定角度。若确为等步长，可复制 angles_axis.example.json 并改名。
+
+.\.venv\Scripts\python.exe calibrate.py data results --large-mm 24 --small-mm 15
+
+24、15 为原操作单示例，请按实测方格边长修改。results 必须为新目录，重跑可换成 results2。
+运行顺序为 camera_calib_fixed.py → laser_plane_cal_fixed.py → axis_cal_fixed.py → make_params.py。
+检查 results/check_img 中的条纹与棋盘边界、光平面逐帧 report.json 及转轴 used 36、failed 0。若失败，请检查图像、棋盘尺寸与同名角点顺序。
+只向重建端交付本批 results/params.json。angles_deg 为空是预期行为，扫描角度由重建端另行读取。
+已有三份同一设备配置、同一批次且 valid=True 的 NPZ 时，也可在本目录直接执行（将下列文件放在当前目录）：
+.\.venv\Scripts\python.exe make_params.py --cam cam_calib_result.npz --laser laser_plane_calib.npz --axis axis_calib_result.npz --out params.json
